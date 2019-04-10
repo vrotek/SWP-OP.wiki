@@ -78,7 +78,8 @@ Statepatterns werden in Spielen oft zur Codierung von Ki's verwendet um Gegnerbe
 
 Wenn der Spieler started gehen wir über den StartState von Scene Start zur Hauptscene(Samplescene) und wenn einer der Überlebenswerte auf 0 sinkt wechesln wir über den LoseState zur End Scene.
 
-**Zustand**
+**Zustand**<br>
+Das Interface welches States definiert.
 ```c#
 public class Zustand : MonoBehaviour {
 
@@ -133,4 +134,213 @@ public class LoseState : Zustand {
     }
     
 }
+```
+**Setzen des StartStates**
+```c#
+ public void Enter()
+    {
+
+        GameManager gameManager = GameManager.getInstance();
+        gameManager.getState().ChangeScene();
+    }
+
+    private void Awake()
+    {
+        StartState startState = new StartState();
+        startState.GameAction();
+        
+
+    }
+```
+**Setzen des LoseStates**
+```c#
+void Update () {
+        if(people.value <= 0)
+        {
+            LoseState lose = new LoseState();
+            lose.GameAction();
+            GameManager gameManager = GameManager.getInstance();
+            gameManager.getState().ChangeScene();
+           
+            Endscreen.ds = "people";
+        }
+        else if (defense.value <= 0 )
+        {
+            LoseState lose = new LoseState();
+            lose.GameAction();
+            GameManager gameManager = GameManager.getInstance();
+            gameManager.getState().ChangeScene();
+            
+            Endscreen.ds = "defense";
+        }
+        else if (faith.value <= 0)
+        {
+            LoseState lose = new LoseState();
+            lose.GameAction();
+            GameManager gameManager = GameManager.getInstance();
+            gameManager.getState().ChangeScene();
+            
+            Endscreen.ds = "faith";
+        }
+        else if (food.value <= 0)
+        {
+            LoseState lose = new LoseState();
+            lose.GameAction();
+            GameManager gameManager = GameManager.getInstance();
+            gameManager.getState().ChangeScene();
+            
+            Endscreen.ds = "food";
+        }
+	}
+```
+## Commandpattern
+Das Commandpattern wurde hier verwendet um es möglich zu manchen, im Shop gewisse Aktionen zu tätigen und diese auch wieder rückgängig zu machen.
+
+**Order**<br>
+Das Interface welches Aktionen definiert.
+```c#
+public abstract class Order {
+
+    public abstract void execute(Text text1, Text text2, Text text3, Text text4, Order order);
+
+    public virtual void undo(Text text1, Text text2, Text text3, Text text4) { }
+
+    public virtual double getGain() { return 0; }
+}
+```
+**Buy People Aktion**
+```c#
+public class PeopleStat : Order
+{
+
+    
+    private static double gain = 0;
+
+    public override void execute(Text text1, Text text2, Text text3, Text text4, Order order)
+    {
+        if (AddText.score >= 10)
+        {
+            gain += 1;
+            text1.text = gain.ToString();
+            AddText.score -= 10;
+            Debug.Log("execute people");
+            Stack.stack.Add(order);
+        }
+    }
+
+    public override void undo(Text text1, Text text2, Text text3, Text text4)
+    {
+        gain -= 1;
+        text1.text = gain.ToString();
+        AddText.score += 10;
+    }
+
+    public override double getGain()
+    {
+        Debug.Log(gain);
+        double result = gain / 10;
+        return result;
+    }
+}
+```
+**Buy Defense/Faith/Food Aktion**<br>
+Erfolgen gleich wie bei der People Aktion nur wird ein anderes Text Element angesprochen.
+
+**Undo Aktion**
+```c#
+public class UndoOrder : Order {
+
+    
+
+    public override void execute(Text text1, Text text2, Text text3, Text text4, Order order)
+    {
+
+
+        List<Order> oldOrders = Stack.stack;
+
+        if (oldOrders.Count > 0)
+        {
+            Order cOrder = oldOrders[oldOrders.Count - 1];
+           
+                cOrder.undo(text1, text2, text3, text4);
+            
+            
+                
+                
+            
+            oldOrders.RemoveAt(oldOrders.Count - 1);
+        }
+    }
+}
+
+```
+**Inputhandler/CommandRecorder**
+```c#
+public class Stack : MonoBehaviour {
+
+    private Order people, defense, faith, food, sell;
+    public static List<Order> stack = new List<Order>();
+
+    [SerializeField] private Text faithT;
+    [SerializeField] private Text peopleT;
+    [SerializeField] private Text foodT;
+    [SerializeField] private Text defenseT;
+
+    [SerializeField] private Slider faithS;
+    [SerializeField] private Slider peopleS;
+    [SerializeField] private Slider foodS;
+    [SerializeField] private Slider defenseS;
+
+    private void Start()
+    {
+        people = new PeopleStat();
+        defense = new DefenseStat();
+        faith = new FaithStat();
+        food = new FoodStat();
+        sell = new UndoOrder();
+    }
+
+    public void Buy()
+    {
+        Debug.Log("execute buy");
+        Debug.Log(people.getGain());
+        Debug.Log(defense.getGain());
+        Debug.Log(faith.getGain());
+        Debug.Log(food.getGain());
+        defenseS.value += (float) defense.getGain();
+        peopleS.value += (float) people.getGain();
+        faithS.value += (float) faith.getGain();
+        foodS.value += (float) food.getGain();
+        stack.Clear();
+
+        peopleT.text = "0";
+        defenseT.text = "0";
+        faithT.text = "0";
+        foodT.text = "0";
+
+
+    }
+
+    public void People()
+    {
+        people.execute(peopleT, defenseT, faithT, foodT, people);
+    }
+    public void Defense()
+    {
+        defense.execute(peopleT, defenseT, faithT, foodT, defense);
+    }
+    public void Faith()
+    {
+        faith.execute(peopleT, defenseT, faithT, foodT, faith);
+    }
+    public void Food()
+    {
+        food.execute(peopleT, defenseT, faithT, foodT, food);
+    }
+    public void Sell()
+    {
+        sell.execute(peopleT, defenseT, faithT, foodT, sell);
+    }
+}
+
 ```
