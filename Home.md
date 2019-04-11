@@ -44,7 +44,33 @@ public class GameManager : MonoBehaviour {
         DontDestroyOnLoad(gameObject);
     }
 
-//Weiterer code hier...
+public GameManager()
+    {
+        state = null; 
+    }
+
+    public void setState(Zustand state)
+    {
+        this.state = state;
+    }
+
+    public Zustand getState()
+    {
+        return state;
+    }
+
+    void Start () {
+		
+	}
+	
+	// Update is called once per frame
+	void Update () {
+		
+	}
+    public static GameManager getInstance()
+    {
+        return instance;
+    }
 }
 ```
 Damit der GameManager zum Start des Spiels Initialisiert wird schreiben wir eine Klasse welche beim Starten des Spiels den GameManager Initialisiert wenn noch keiner vorhanden.
